@@ -1,0 +1,33 @@
+digraph G {
+  rankdir=TB; nodesep=0.2; ranksep=0.45; fontname="Helvetica"; newrank=true;
+  node [shape=box style="rounded,filled" fillcolor="#EAF2FB" color="#2F5D8C" fontname="Helvetica" fontsize=13 margin="0.14,0.08"];
+  edge [color="#555555" fontname="Helvetica" fontsize=11];
+
+  api   [label="AWS API call (Console / CLI / SDK)" fillcolor="#FDEDEC" color="#B03A2E"];
+  ct    [label="AWS CloudTrail\nmanagement + S3 data events"];
+  eb    [label="Amazon EventBridge - 4 pattern rules"];
+  alert [label="Lambda\nAlert handler" fillcolor="#E8F6EF" color="#1E8449"];
+  s3p   [label="Lambda PB-1\nS3 playbook" fillcolor="#E8F6EF" color="#1E8449"];
+  sgp   [label="Lambda PB-2\nSG playbook" fillcolor="#E8F6EF" color="#1E8449"];
+  bkt   [label="Target bucket\nBPA enabled"];
+  ev    [label="Evidence\nbucket"];
+  sg    [label="Target SG\nrisky rules revoked"];
+  sns   [label="SNS topic (KMS encrypted)" fillcolor="#FEF5E7" color="#B9770E"];
+  team  [label="Security team (e-mail / chat)" shape=ellipse fillcolor="#FEF5E7" color="#B9770E"];
+  dlq   [label="SQS dead-letter queue"];
+  alarm [label="CloudWatch alarms\n(automation failed)" fillcolor="#FDEDEC" color="#B03A2E"];
+
+  api -> ct -> eb;
+  eb -> alert; eb -> s3p; eb -> sgp;
+  s3p -> bkt [label="contain"]; sgp -> sg [label="contain"];
+  s3p -> ev [label="snapshot" style=dashed]; sgp -> ev [style=dashed];
+  ct -> ev [label="logs" style=dashed constraint=false];
+  alert -> sns; bkt -> sns [style=invis]; ev -> sns [style=invis]; sg -> sns [style=invis];
+  s3p -> sns [constraint=false]; sgp -> sns [constraint=false];
+  sns -> team;
+  alert -> dlq [style=dotted constraint=false]; s3p -> dlq [style=dotted constraint=false]; sgp -> dlq [style=dotted constraint=false];
+  dlq -> alarm [style=dotted]; alarm -> sns [label="page humans" constraint=false];
+  {rank=same; alert; s3p; sgp}
+  {rank=same; bkt; ev; sg}
+  {rank=same; sns; dlq}
+}

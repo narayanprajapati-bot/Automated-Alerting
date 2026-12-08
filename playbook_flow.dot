@@ -1,0 +1,32 @@
+digraph F {
+  rankdir=TB; nodesep=0.25; ranksep=0.28; fontname="Helvetica";
+  node [shape=box style="rounded,filled" fillcolor="#EAF2FB" color="#2F5D8C" fontname="Helvetica" fontsize=12 margin="0.12,0.06"];
+  edge [color="#555555" fontname="Helvetica" fontsize=11];
+
+  start [label="EventBridge event\n(bucket policy, ACL,\nBPA change, CreateBucket)" shape=ellipse];
+  self  [label="Caused by a\nplaybook role?" shape=diamond fillcolor="#FEF9E7" color="#B9770E"];
+  skip  [label="Skip\n(loop prevention)" fillcolor="#EEEEEE" color="#888888"];
+  asses [label="assess_bucket()\npolicy status, ACL grants,\nBlock Public Access, tags"];
+  exp   [label="Public AND\nBPA incomplete?" shape=diamond fillcolor="#FEF9E7" color="#B9770E"];
+  none  [label="No action" fillcolor="#EEEEEE" color="#888888"];
+  ex    [label="Tagged\nir-exempt=true?" shape=diamond fillcolor="#FEF9E7" color="#B9770E"];
+  low   [label="Notify LOW\n(no change)" fillcolor="#EEEEEE" color="#888888"];
+  evid  [label="Save evidence snapshot\n(never blocks containment)"];
+  mode  [label="AUTO_REMEDIATE?" shape=diamond fillcolor="#FEF9E7" color="#B9770E"];
+  ao    [label="Notify HIGH\n(ALERT_ONLY, no change)" fillcolor="#EEEEEE" color="#888888"];
+  fix   [label="put_public_access_block\n(all four settings = true)" fillcolor="#E8F6EF" color="#1E8449"];
+  ver   [label="Re-assess:\nfully blocked?" shape=diamond fillcolor="#FEF9E7" color="#B9770E"];
+  ok    [label="Notify HIGH:\ncontained + verified" fillcolor="#E8F6EF" color="#1E8449"];
+  bad   [label="Notify CRITICAL:\nnot confirmed -> manual runbook" fillcolor="#FDEDEC" color="#B03A2E"];
+
+  start -> self; self -> skip [label="yes"]; self -> asses [label="no"];
+  asses -> exp; exp -> none [label="no"]; exp -> ex [label="yes"];
+  ex -> low [label="yes"]; ex -> evid [label="no"];
+  evid -> mode; mode -> ao [label="no"]; mode -> fix [label="yes"];
+  fix -> ver; ver -> ok [label="yes"]; ver -> bad [label="no"];
+  {rank=same; self; skip}
+  {rank=same; exp; none}
+  {rank=same; ex; low}
+  {rank=same; mode; ao}
+  {rank=same; ver; bad}
+}
